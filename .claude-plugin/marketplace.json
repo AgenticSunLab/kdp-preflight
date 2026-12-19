@@ -1,0 +1,22 @@
+{
+  "name": "agentic-sun-lab",
+  "owner": {
+    "name": "Agentic Sun Lab",
+    "url": "https://github.com/AgenticSunLab"
+  },
+  "metadata": {
+    "description": "Open-source tools for self-publishers by Agentic Sun Lab."
+  },
+  "plugins": [
+    {
+      "name": "kdp-preflight",
+      "source": "./",
+      "description": "Check your KDP paperback PDF before Amazon rejects it: margins, DPI, spine, bleed and barcode checks.",
+      "version": "0.3.0",
+      "category": "productivity",
+      "homepage": "https://github.com/AgenticSunLab/kdp-preflight#readme",
+      "license": "MIT",
+      "keywords": ["kdp", "self-publishing", "pdf", "preflight"]
+    }
+  ]
+}
