@@ -10,13 +10,18 @@
   "plugins": [
     {
       "name": "kdp-preflight",
-      "source": "./",
+      "source": "./plugin",
       "description": "Check your KDP paperback PDF before Amazon rejects it: margins, DPI, spine, bleed and barcode checks.",
       "version": "0.3.0",
       "category": "productivity",
       "homepage": "https://github.com/AgenticSunLab/kdp-preflight#readme",
       "license": "MIT",
-      "keywords": ["kdp", "self-publishing", "pdf", "preflight"]
+      "keywords": [
+        "kdp",
+        "self-publishing",
+        "pdf",
+        "preflight"
+      ]
     }
   ]
 }
