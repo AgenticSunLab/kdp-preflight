@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kdp-preflight"
+version = "0.1.0"
+description = "Preflight a KDP paperback interior + cover PDF before upload: margins, DPI, spine, bleed, barcode clearance."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["PyMuPDF>=1.23"]
+keywords = ["kdp", "amazon", "self-publishing", "pdf", "preflight", "paperback"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Printing",
+    "Topic :: Text Processing :: Markup :: PDF",
+]
+
+[project.scripts]
+kdp-preflight = "kdp_preflight.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/AgenticSunLab/kdp-preflight"
+
+[tool.setuptools.packages.find]
+where = ["src"]
