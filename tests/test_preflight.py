@@ -94,7 +94,7 @@ def test_gutter_minimum_grows_with_page_count(tmp_path):
     assert statuses(report)["Interior margins"] == "FAIL"
 
 
-# --- v0.2.0: friendly errors, CLI contract, MCP server -------------------
+# --- v0.2.0: friendly errors, CLI contract -------------------
 import json
 import subprocess
 import sys
@@ -156,37 +156,3 @@ def test_cli_json_shape(tmp_path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["result"] == "PASS"
     assert {c["status"] for c in data["checks"]} <= {"PASS", "WARN", "FAIL", "INFO"}
-
-
-def _mcp(messages):
-    proc = subprocess.run(
-        [sys.executable, str(ROOT / "mcp" / "server.py")],
-        input="\n".join(json.dumps(m) for m in messages),
-        capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    return [json.loads(l) for l in proc.stdout.splitlines() if l.strip()]
-
-
-def test_mcp_handshake_and_tool_call(tmp_path):
-    make_interior(tmp_path / "in.pdf")
-    replies = _mcp([
-        {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-         "params": {"protocolVersion": "2024-11-05"}},
-        {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-         "params": {"name": "check_book",
-                    "arguments": {"interior_path": str(tmp_path / "in.pdf")}}},
-        {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-         "params": {"name": "check_book",
-                    "arguments": {"interior_path": str(tmp_path / "missing.pdf")}}},
-        {"jsonrpc": "2.0", "id": 5, "method": "bogus/method"},
-    ])
-    by_id = {r["id"]: r for r in replies}
-    assert by_id[1]["result"]["serverInfo"]["name"] == "kdp-preflight"
-    assert by_id[2]["result"]["tools"][0]["name"] == "check_book"
-    payload = json.loads(by_id[3]["result"]["content"][0]["text"])
-    assert payload["result"] == "PASS" and by_id[3]["result"]["isError"] is False
-    assert by_id[4]["result"]["isError"] is True
-    assert "not found" in by_id[4]["result"]["content"][0]["text"]
-    assert by_id[5]["error"]["code"] == -32601
