@@ -29,7 +29,7 @@ kdp-preflight interior.pdf cover.pdf   # PASS/WARN/FAIL per check, exact numbers
 ```
 
 Exit `0` = safe to upload, `1` = fix something first, `2` = file/usage
-error. Also usable as a Claude skill (`skills/kdp-preflight/SKILL.md`).
+error. Also usable as a Claude skill (`plugin/skills/kdp-preflight/SKILL.md`).
 
 ## Install
 

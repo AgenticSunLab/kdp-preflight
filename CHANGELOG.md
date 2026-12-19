@@ -3,7 +3,7 @@
 ## 0.3.0
 - Anthropic Directory plugin bundle packaging: `.claude-plugin/plugin.json`
   and `marketplace.json`, icon, privacy and support sections. Skill moved
-  to `skills/kdp-preflight/`.
+  to `plugin/skills/kdp-preflight/` (plugin lives in `plugin/` because the directory rejects repos with other files at the plugin root).
 - Skill-only bundle: the local MCP server (`mcp/server.py`, `.mcp.json`)
   is removed because the directory accepts local MCP servers only from
   Verified organizations. It remains available in the v0.2.0 release.
