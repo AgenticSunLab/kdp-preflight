@@ -39,11 +39,6 @@ kdp-preflight interior.pdf cover.pdf --json     # machine-readable
 kdp-preflight interior.pdf cover.pdf --strict   # WARN counts as failure
 ```
 
-If an MCP host has the bundled server (`mcp/server.py`) configured,
-call its `check_book` tool with `interior_path` (required) and
-optional `cover_path`, `paper`, `trim` instead — same checks, same
-report shape as `--json`.
-
 Exit codes: `0` PASS (WARN allowed unless `--strict`), `1` FAIL (or
 WARN with `--strict`), `2` usage/file error (missing, corrupt,
 password-protected, or non-PDF file — message says which).
