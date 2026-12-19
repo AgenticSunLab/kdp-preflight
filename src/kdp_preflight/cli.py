@@ -21,7 +21,7 @@ PAPER_THICKNESS = {"white": 0.002252, "cream": 0.0025}  # inches per page
 OUTSIDE_MIN = 0.25
 SAFE_MARGIN = 0.5
 MIN_DPI = 300
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 
 def gutter_min(pages: int) -> float:
