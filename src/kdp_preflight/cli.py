@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from dataclasses import asdict, dataclass, field
 
@@ -17,10 +18,23 @@ import pymupdf
 PT = 72.0  # points per inch
 BLEED = 0.125
 PAPER_THICKNESS = {"white": 0.002252, "cream": 0.0025}  # inches per page
-GUTTER_MIN = 0.375
 OUTSIDE_MIN = 0.25
 SAFE_MARGIN = 0.5
 MIN_DPI = 300
+__version__ = "0.2.0"
+
+
+def gutter_min(pages: int) -> float:
+    """KDP's minimum inside (gutter) margin, which grows with page count."""
+    if pages <= 150:
+        return 0.375
+    if pages <= 300:
+        return 0.5
+    if pages <= 500:
+        return 0.625
+    if pages <= 700:
+        return 0.75
+    return 0.875
 
 
 @dataclass
@@ -83,6 +97,7 @@ def check_interior(report: Report, doc: "pymupdf.Document") -> tuple[float, floa
         report.add("Trim size", "FAIL", f"mixed page sizes: {sorted(sizes)}")
 
     # Margins: odd pages (1-indexed) are right-hand, gutter on the left.
+    gutter_floor = gutter_min(pages)
     mins = {"gutter": 99.0, "outside": 99.0, "top": 99.0, "bottom": 99.0}
     violations, warnings, checked = [], [], 0
     for i, page in enumerate(doc):
@@ -96,7 +111,7 @@ def check_interior(report: Report, doc: "pymupdf.Document") -> tuple[float, floa
         for key, val in (("gutter", gutter), ("outside", outside),
                          ("top", top), ("bottom", bottom)):
             mins[key] = min(mins[key], val)
-        if gutter < GUTTER_MIN or outside < OUTSIDE_MIN or top < OUTSIDE_MIN or bottom < OUTSIDE_MIN:
+        if gutter < gutter_floor or outside < OUTSIDE_MIN or top < OUTSIDE_MIN or bottom < OUTSIDE_MIN:
             violations.append(i + 1)
         elif min(gutter, outside, top, bottom) < SAFE_MARGIN:
             warnings.append(i + 1)
@@ -104,7 +119,7 @@ def check_interior(report: Report, doc: "pymupdf.Document") -> tuple[float, floa
               f"outside {mins['outside']:.3f}, top {mins['top']:.3f}, bottom {mins['bottom']:.3f}")
     if violations:
         report.add("Interior margins", "FAIL",
-                   f"{detail}; below KDP minimums (gutter {GUTTER_MIN}, outside/top/bottom "
+                   f"{detail}; below KDP minimums for {pages} pages (gutter {gutter_floor}, outside/top/bottom "
                    f"{OUTSIDE_MIN}) on pages {violations[:12]}{'...' if len(violations) > 12 else ''}")
     elif warnings:
         report.add("Interior margins", "WARN",
@@ -231,44 +246,99 @@ def check_cover(report: Report, doc: "pymupdf.Document", pages: int,
                    "no text detected in spine column; verify manually in the previewer")
 
 
+class PreflightError(Exception):
+    """User-facing error: message is safe to print, no traceback."""
+
+def _open_pdf(path: str, label: str) -> "pymupdf.Document":
+    if not os.path.exists(path):
+        raise PreflightError(f"{label} file not found: {path}\nCheck the path and try again.")
+    if os.path.isdir(path):
+        raise PreflightError(f"{label} path is a folder, not a PDF: {path}")
+    if os.path.getsize(path) == 0:
+        raise PreflightError(f"{label} file is empty (0 bytes): {path}")
+    try:
+        with open(path, "rb") as fh:
+            header = fh.read(1024)
+    except OSError as e:
+        raise PreflightError(f"cannot read {label} file {path}: {e.strerror or e}")
+    if b"%PDF-" not in header:
+        raise PreflightError(f"{label} file is not a PDF (no %PDF header): {path}")
+    try:
+        doc = pymupdf.open(path)
+    except Exception:
+        raise PreflightError(f"{label} PDF is corrupt or unreadable: {path}\nRe-export it from your layout tool and try again.")
+    if doc.needs_pass:
+        doc.close()
+        raise PreflightError(f"{label} PDF is password-protected: {path}\nRemove the password (KDP rejects encrypted files) and try again.")
+    if doc.page_count == 0:
+        doc.close()
+        raise PreflightError(f"{label} PDF has no pages: {path}")
+    return doc
+
+def _parse_trim(trim: str | None) -> tuple[float, float] | None:
+    if not trim:
+        return None
+    try:
+        w, h = (float(v) for v in trim.lower().replace("in", "").split("x"))
+        if w <= 0 or h <= 0:
+            raise ValueError
+        return w, h
+    except ValueError:
+        raise PreflightError(f"--trim must look like 8.5x11 (inches), got: {trim!r}")
+
+def run_preflight(interior_path: str, cover_path: str | None = None,
+                  paper: str = "white", trim: str | None = None) -> Report:
+    """Run all checks; raises PreflightError with a friendly message."""
+    if paper not in PAPER_THICKNESS:
+        raise PreflightError(f"paper must be one of {sorted(PAPER_THICKNESS)}, got: {paper!r}")
+    parsed_trim = _parse_trim(trim)
+    interior = _open_pdf(interior_path, "interior")
+    try:
+        report = Report(interior=interior_path, cover=cover_path)
+        trim_w, trim_h = check_interior(report, interior)
+        if parsed_trim:
+            trim_w, trim_h = parsed_trim
+        if cover_path:
+            cover = _open_pdf(cover_path, "cover")
+            try:
+                check_cover(report, cover, interior.page_count, trim_w, trim_h, paper)
+            finally:
+                cover.close()
+        return report
+    finally:
+        interior.close()
+
+def report_to_dict(report: Report) -> dict:
+    return {"interior": report.interior, "cover": report.cover,
+            "result": report.worst,
+            "checks": [asdict(c) for c in report.checks]}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="kdp-preflight",
-        description="Preflight a KDP paperback interior + cover wrap PDF before upload.")
+        description="Preflight a KDP paperback interior + cover wrap PDF before upload.",
+        epilog="Exit codes: 0 = PASS (WARN allowed unless --strict), 1 = FAIL (or WARN with --strict), 2 = usage/file error.")
     ap.add_argument("interior", help="interior PDF")
     ap.add_argument("cover", nargs="?", help="cover wrap PDF (optional)")
     ap.add_argument("--paper", choices=sorted(PAPER_THICKNESS), default="white")
     ap.add_argument("--trim", help="trim size WxH in inches, e.g. 8.5x11 (default: from interior)")
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     ap.add_argument("--strict", action="store_true", help="treat WARN as failure")
+    ap.add_argument("--version", action="version", version=f"kdp-preflight {__version__}")
     args = ap.parse_args(argv)
-
     try:
-        interior = pymupdf.open(args.interior)
-    except Exception as e:
-        print(f"error: cannot open interior PDF: {e}", file=sys.stderr)
+        report = run_preflight(args.interior, args.cover, paper=args.paper, trim=args.trim)
+    except PreflightError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # never show a traceback to the user
+        print(f"error: could not preflight these files ({type(e).__name__}: {e})", file=sys.stderr)
+        print("If the PDFs open normally elsewhere, please file an issue with this message.", file=sys.stderr)
         return 2
 
-    report = Report(interior=args.interior, cover=args.cover)
-    trim_w, trim_h = check_interior(report, interior)
-    if args.trim:
-        try:
-            trim_w, trim_h = (float(v) for v in args.trim.lower().split("x"))
-        except ValueError:
-            print("error: --trim must look like 8.5x11", file=sys.stderr)
-            return 2
-    if args.cover:
-        try:
-            cover = pymupdf.open(args.cover)
-        except Exception as e:
-            print(f"error: cannot open cover PDF: {e}", file=sys.stderr)
-            return 2
-        check_cover(report, cover, interior.page_count, trim_w, trim_h, args.paper)
-
     if args.json:
-        print(json.dumps({"interior": report.interior, "cover": report.cover,
-                          "result": report.worst,
-                          "checks": [asdict(c) for c in report.checks]}, indent=2))
+        print(json.dumps(report_to_dict(report), indent=2))
     else:
         icons = {"PASS": "PASS", "WARN": "WARN", "FAIL": "FAIL", "INFO": "INFO"}
         for c in report.checks:
