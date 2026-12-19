@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kdp-preflight"
-version = "0.1.0"
+version = "0.2.0"
 description = "Preflight a KDP paperback interior + cover PDF before upload: margins, DPI, spine, bleed, barcode clearance."
 readme = "README.md"
 license = { text = "MIT" }

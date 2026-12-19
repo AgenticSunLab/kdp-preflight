@@ -1,5 +1,9 @@
 # kdp-preflight
 
+<!-- Badges: add real ones once CI/PyPI exist; placeholders kept honest, no fake status. -->
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+
 **Calculators check your math. This opens your PDF.**
 
 `kdp-preflight` inspects an actual Amazon KDP paperback interior + cover
@@ -17,14 +21,25 @@ It was born from four real defects that nearly shipped in a real book:
 
 Every check below exists because one of those happened.
 
+## Quickstart
+
+```sh
+pip install git+https://github.com/AgenticSunLab/kdp-preflight
+kdp-preflight interior.pdf cover.pdf   # PASS/WARN/FAIL per check, exact numbers
+```
+
+Exit `0` = safe to upload, `1` = fix something first, `2` = file/usage
+error. Also usable as a Claude skill (`skill/kdp-preflight/SKILL.md`)
+or an MCP tool (`mcp/server.py`, stdlib-only `check_book`).
+
 ## Install
 
 ```sh
-pip install kdp-preflight
+pip install git+https://github.com/AgenticSunLab/kdp-preflight
 ```
 
-(Or from source: `pip install .` in this repo. Requires Python 3.9+ and
-PyMuPDF.)
+(Or clone this repo and run `pip install .` in it. Requires Python 3.9+
+and PyMuPDF. Not on PyPI yet.)
 
 ## Usage
 
@@ -46,8 +61,9 @@ so it drops straight into a build script or CI.
 - Page count (KDP paperback minimum 24) and odd/even parity
 - Uniform trim size on every page
 - **Content margins on every non-blank page** (text + vector drawings +
-  images): FAIL below KDP minimums (0.375 in gutter, 0.25 in
-  outside/top/bottom), WARN below a 0.5 in safe margin. Gutter side
+  images): FAIL below KDP minimums (gutter by page count: 0.375 in up to
+  150 pages, rising to 0.875 in at 701+; 0.25 in outside/top/bottom),
+  WARN below a 0.5 in safe margin. Gutter side
   alternates correctly for right/left-hand pages.
 - **Effective image DPI** per placement (pixels ÷ printed size), FAIL
   below 300.
@@ -85,6 +101,27 @@ And on the same book *before* its margin fix:
 
 Result: FAIL
 ```
+
+## FAQ
+
+**Does it modify or upload my files?** No. Read-only, local, no network.
+
+**PASS means Amazon will accept it?** It means the measured specs meet
+KDP minimums. The KDP previewer is still the final word — eyeball it once.
+
+**Why WARN instead of PASS?** Legal but risky: margins above KDP minimum
+but under a 0.5 in safe margin, a not-quite-blank barcode box, or no
+spine text detected. Your call; `--strict` makes WARN fail in CI.
+
+**My artwork intentionally bleeds to the edge. Why margin FAIL?**
+Content touching the edge reads as a margin violation by design — if
+it's intentional bleed, confirm and move on; if it isn't, it just saved
+you a rejection.
+
+**Hardcover / ebook / color interior?** Paperback only for now;
+contributions welcome.
+
+**Is it on PyPI?** Not yet — install from git (above).
 
 ## Honest limits
 
