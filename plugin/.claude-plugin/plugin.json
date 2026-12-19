@@ -1,5 +1,6 @@
 {
   "name": "kdp-preflight",
+  "displayName": "KDP Preflight",
   "version": "0.3.0",
   "description": "Check your KDP paperback PDF before Amazon rejects it: per-page margins, image DPI, spine and cover wrap, full-bleed edges and barcode clearance.",
   "author": {
@@ -9,5 +10,14 @@
   "homepage": "https://github.com/AgenticSunLab/kdp-preflight#readme",
   "repository": "https://github.com/AgenticSunLab/kdp-preflight",
   "license": "MIT",
-  "keywords": ["kdp", "amazon", "self-publishing", "pdf", "preflight", "paperback"]
+  "keywords": [
+    "kdp",
+    "amazon",
+    "self-publishing",
+    "pdf",
+    "preflight",
+    "paperback"
+  ],
+  "privacyPolicyUrl": "https://github.com/AgenticSunLab/kdp-preflight/blob/main/plugin/README.md#privacy",
+  "supportUrl": "https://github.com/AgenticSunLab/kdp-preflight/issues"
 }
