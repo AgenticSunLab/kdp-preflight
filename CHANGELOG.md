@@ -1,7 +1,13 @@
 # Changelog
 
+## 0.3.0
+- Anthropic Directory plugin bundle packaging: `.claude-plugin/plugin.json`
+  and `marketplace.json`, `.mcp.json` wiring the local MCP server, icon,
+  privacy and support sections. Skill moved to `skills/kdp-preflight/`.
+- No change to the checker itself.
+
 ## 0.2.0 — 2026-12-19
-- Claude skill wrapper: `skill/kdp-preflight/SKILL.md` (when to use,
+- Claude skill wrapper: `skills/kdp-preflight/SKILL.md` (when to use,
   how to run, interpreting PASS/WARN/FAIL, guardrails).
 - MCP server: `mcp/server.py` — stdlib-only JSON-RPC 2.0 over stdio
   exposing a `check_book` tool (initialize/tools/list/tools/call).
