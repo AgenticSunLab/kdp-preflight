@@ -29,8 +29,7 @@ kdp-preflight interior.pdf cover.pdf   # PASS/WARN/FAIL per check, exact numbers
 ```
 
 Exit `0` = safe to upload, `1` = fix something first, `2` = file/usage
-error. Also usable as a Claude skill (`skills/kdp-preflight/SKILL.md`)
-or an MCP tool (`mcp/server.py`, stdlib-only `check_book`).
+error. Also usable as a Claude skill (`skills/kdp-preflight/SKILL.md`).
 
 ## Install
 
@@ -146,7 +145,7 @@ On Claude Code 2.1.275 or later:
 /plugin install kdp-preflight --marketplace AgenticSunLab/kdp-preflight
 ```
 
-The plugin bundles the `kdp-preflight` skill and a local MCP server (`mcp/server.py`, stdio, stdlib only). The server needs PyMuPDF: `pip install pymupdf`.
+The plugin bundles the `kdp-preflight` skill, which runs the `kdp-preflight` command. Install the checker first: `pip install git+https://github.com/AgenticSunLab/kdp-preflight`.
 
 ## Privacy
 

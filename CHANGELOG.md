@@ -2,8 +2,12 @@
 
 ## 0.3.0
 - Anthropic Directory plugin bundle packaging: `.claude-plugin/plugin.json`
-  and `marketplace.json`, `.mcp.json` wiring the local MCP server, icon,
-  privacy and support sections. Skill moved to `skills/kdp-preflight/`.
+  and `marketplace.json`, icon, privacy and support sections. Skill moved
+  to `skills/kdp-preflight/`.
+- Skill-only bundle: the local MCP server (`mcp/server.py`, `.mcp.json`)
+  is removed because the directory accepts local MCP servers only from
+  Verified organizations. It remains available in the v0.2.0 release.
+- Tests 15 → 14 (MCP handshake test removed with the server).
 - No change to the checker itself.
 
 ## 0.2.0 — 2026-12-19
